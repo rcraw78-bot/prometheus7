@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>PROMETHEUS-7 · Field Intelligence System</title>
+<meta name="description" content="The most advanced wilderness survival field guide ever built. 6 terrain modules. AI advisor. Works offline. One-time purchase."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Oswald:wght@300;400;600;700&family=Crimson+Pro:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --green: #6dbf47;
+  --green-dim: #3d7a28;
+  --amber: #f0901a;
+  --red: #e05050;
+  --bg: #060806;
+  --surface: #0d100a;
+  --border: rgba(109,191,71,0.15);
+  --text: #c8cbb8;
+  --text-bright: #e8ead8;
+  --mono: 'Share Tech Mono', monospace;
+  --display: 'Oswald', sans-serif;
+  --body: 'Crimson Pro', serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--body);
+  font-size: 18px;
+  line-height: 1.7;
+  overflow-x: hidden;
+}
+
+/* ── SCANLINE ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,0,0,0.04) 3px, rgba(0,0,0,0.04) 4px);
+  pointer-events: none;
+  z-index: 1000;
+}
+
+/* ── NAV ── */
+nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 32px;
+  background: rgba(6,8,6,0.92);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+}
+
+.nav-logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.hex {
+  width: 36px; height: 36px;
+  background: var(--green);
+  clip-path: polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: 10px; font-weight: 700; color: #000;
+  animation: spin 12s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.nav-title {
+  font-family: var(--display);
+  font-size: 16px; font-weight: 700;
+  letter-spacing: 4px; color: var(--green);
+  text-transform: uppercase;
+}
+
+.nav-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 22px;
+  background: var(--green);
+  color: #000;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-decoration: none;
+  border-radius: 2px;
+  transition: all 0.2s;
+}
+
+.nav-cta:hover {
+  background: #8fd860;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 20px rgba(109,191,71,0.4);
+}
+
+/* ── HERO ── */
+.hero {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 120px 24px 80px;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-bg {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 60% 50% at 50% 60%, rgba(45,90,27,0.18) 0%, transparent 70%),
+    radial-gradient(ellipse 100% 100% at 50% 100%, rgba(13,32,8,0.6) 0%, transparent 60%);
+}
+
+canvas#heroCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  opacity: 0.6;
+}
+
+.hero-content { position: relative; z-index: 2; max-width: 860px; }
+
+.hero-tag {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 4px;
+  color: var(--green);
+  border: 1px solid rgba(109,191,71,0.3);
+  padding: 5px 14px;
+  margin-bottom: 28px;
+  animation: fadeUp 0.8s ease both;
+}
+
+.hero-title {
+  font-family: var(--display);
+  font-size: clamp(52px, 10vw, 110px);
+  font-weight: 700;
+  letter-spacing: clamp(4px, 2vw, 16px);
+  color: #fff;
+  text-transform: uppercase;
+  line-height: 0.9;
+  margin-bottom: 12px;
+  text-shadow: 0 0 60px rgba(109,191,71,0.3);
+  animation: fadeUp 0.8s 0.1s ease both;
+}
+
+.hero-sub {
+  font-family: var(--display);
+  font-size: clamp(16px, 3vw, 26px);
+  font-weight: 300;
+  letter-spacing: clamp(2px, 1vw, 8px);
+  color: var(--green);
+  text-transform: uppercase;
+  margin-bottom: 32px;
+  animation: fadeUp 0.8s 0.2s ease both;
+}
+
+.hero-desc {
+  font-size: clamp(16px, 2vw, 20px);
+  color: rgba(200,203,184,0.7);
+  font-style: italic;
+  max-width: 580px;
+  margin: 0 auto 48px;
+  animation: fadeUp 0.8s 0.3s ease both;
+}
+
+.hero-cta-group {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  animation: fadeUp 0.8s 0.4s ease both;
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 36px;
+  background: var(--green);
+  color: #000;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-decoration: none;
+  border-radius: 2px;
+  transition: all 0.2s;
+  box-shadow: 0 0 40px rgba(109,191,71,0.25);
+}
+
+.btn-primary:hover {
+  background: #8fd860;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 40px rgba(109,191,71,0.5);
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 28px;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 2px;
+  text-decoration: none;
+  border: 1px solid rgba(200,203,184,0.2);
+  border-radius: 2px;
+  transition: all 0.2s;
+}
+
+.btn-secondary:hover {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.price-tag {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: rgba(200,203,184,0.4);
+  letter-spacing: 2px;
+  margin-top: 20px;
+  animation: fadeUp 0.8s 0.5s ease both;
+}
+
+.price-tag strong {
+  color: var(--green);
+  font-size: 15px;
+}
+
+/* ── STATS STRIP ── */
+.stats {
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: rgba(13,16,10,0.8);
+  padding: 28px 24px;
+  display: flex;
+  justify-content: center;
+  gap: clamp(24px, 6vw, 80px);
+  flex-wrap: wrap;
+}
+
+.stat {
+  text-align: center;
+}
+
+.stat-num {
+  font-family: var(--display);
+  font-size: clamp(28px, 5vw, 44px);
+  font-weight: 700;
+  color: var(--green);
+  line-height: 1;
+  text-shadow: 0 0 20px rgba(109,191,71,0.4);
+}
+
+.stat-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: rgba(200,203,184,0.4);
+  margin-top: 4px;
+  text-transform: uppercase;
+}
+
+/* ── SECTION BASE ── */
+section {
+  padding: clamp(60px, 10vw, 120px) clamp(20px, 5vw, 60px);
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.section-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 4px;
+  color: var(--green);
+  margin-bottom: 12px;
+  opacity: 0.8;
+}
+
+.section-title {
+  font-family: var(--display);
+  font-size: clamp(28px, 5vw, 52px);
+  font-weight: 700;
+  letter-spacing: clamp(1px, 1vw, 4px);
+  color: var(--text-bright);
+  text-transform: uppercase;
+  line-height: 1.05;
+  margin-bottom: 20px;
+}
+
+.section-title em {
+  color: var(--green);
+  font-style: normal;
+}
+
+.section-body {
+  font-size: clamp(15px, 2vw, 18px);
+  color: rgba(200,203,184,0.65);
+  max-width: 600px;
+  line-height: 1.75;
+}
+
+/* ── PROBLEM SECTION ── */
+.problem {
+  border-left: 3px solid rgba(224,80,80,0.4);
+  padding-left: 32px;
+  margin-bottom: 0;
+}
+
+.problem-list {
+  list-style: none;
+  margin-top: 28px;
+}
+
+.problem-list li {
+  display: flex;
+  gap: 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+  font-size: clamp(14px, 1.8vw, 16px);
+  color: rgba(200,203,184,0.6);
+}
+
+.problem-list li::before {
+  content: '✗';
+  color: var(--red);
+  font-family: var(--mono);
+  font-size: 13px;
+  padding-top: 2px;
+  flex-shrink: 0;
+}
+
+/* ── FEATURES GRID ── */
+.features-full {
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: clamp(60px, 10vw, 120px) clamp(20px, 5vw, 60px);
+}
+
+.features-inner { max-width: 1100px; margin: 0 auto; }
+
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+  margin-top: 48px;
+}
+
+.feature-card {
+  background: rgba(0,0,0,0.4);
+  border: 1px solid rgba(255,255,255,0.07);
+  border-top: 3px solid var(--green);
+  padding: 24px;
+  border-radius: 2px;
+  transition: all 0.25s;
+  position: relative;
+  overflow: hidden;
+}
+
+.feature-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(109,191,71,0.05) 0%, transparent 60%);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.feature-card:hover {
+  border-color: rgba(109,191,71,0.3);
+  transform: translateY(-3px);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+}
+
+.feature-card:hover::before { opacity: 1; }
+
+.feature-icon { font-size: 28px; margin-bottom: 14px; }
+
+.feature-title {
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  color: var(--text-bright);
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+.feature-desc {
+  font-size: 14px;
+  color: rgba(200,203,184,0.55);
+  line-height: 1.65;
+}
+
+/* ── TERRAIN SHOWCASE ── */
+.terrain-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 10px;
+  margin-top: 40px;
+}
+
+.terrain-card {
+  position: relative;
+  height: 120px;
+  border-radius: 3px;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,0.08);
+  cursor: default;
+  transition: all 0.25s;
+}
+
+.terrain-card:hover {
+  transform: scale(1.04);
+  z-index: 2;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+}
+
+.terrain-card-bg {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  padding: 12px;
+}
+
+.terrain-card-name {
+  font-family: var(--display);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  color: #fff;
+  text-transform: uppercase;
+  text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+}
+
+.terrain-card-tag {
+  font-family: var(--mono);
+  font-size: 8px;
+  color: rgba(255,255,255,0.5);
+  letter-spacing: 1px;
+  display: block;
+  margin-top: 2px;
+}
+
+.terrain-card-icon {
+  position: absolute;
+  top: 12px; right: 12px;
+  font-size: 28px;
+  opacity: 0.8;
+}
+
+/* ── OFFLINE BADGE ── */
+.offline-section {
+  background: rgba(13,16,10,0.6);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 48px;
+  display: flex;
+  gap: 40px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 60px;
+}
+
+.offline-icon {
+  font-size: 64px;
+  flex-shrink: 0;
+}
+
+.offline-title {
+  font-family: var(--display);
+  font-size: clamp(22px, 4vw, 36px);
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: var(--text-bright);
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+.offline-checks {
+  list-style: none;
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px;
+}
+
+.offline-checks li {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: rgba(200,203,184,0.6);
+  letter-spacing: 1px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.offline-checks li::before {
+  content: '◉';
+  color: var(--green);
+  font-size: 10px;
+}
+
+/* ── PRICING ── */
+.pricing-section {
+  text-align: center;
+  padding: clamp(60px, 10vw, 120px) clamp(20px, 5vw, 60px);
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+
+.pricing-inner { max-width: 700px; margin: 0 auto; }
+
+.pricing-card {
+  background: rgba(0,0,0,0.5);
+  border: 1px solid var(--green);
+  border-radius: 4px;
+  padding: 48px;
+  margin-top: 48px;
+  position: relative;
+  box-shadow: 0 0 60px rgba(109,191,71,0.1), inset 0 0 60px rgba(109,191,71,0.03);
+}
+
+.pricing-best {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--green);
+  color: #000;
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  padding: 4px 16px;
+  border-radius: 1px;
+}
+
+.pricing-name {
+  font-family: var(--display);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 4px;
+  color: var(--green);
+  text-transform: uppercase;
+  margin-bottom: 24px;
+}
+
+.pricing-price {
+  font-family: var(--display);
+  font-size: clamp(56px, 10vw, 88px);
+  font-weight: 700;
+  color: #fff;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.pricing-price sup {
+  font-size: 0.4em;
+  vertical-align: super;
+  color: var(--green);
+}
+
+.pricing-once {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: rgba(200,203,184,0.4);
+  letter-spacing: 3px;
+  margin-bottom: 36px;
+}
+
+.pricing-includes {
+  list-style: none;
+  text-align: left;
+  margin-bottom: 40px;
+}
+
+.pricing-includes li {
+  display: flex;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+  font-size: 15px;
+  color: rgba(200,203,184,0.8);
+}
+
+.pricing-includes li::before {
+  content: '✓';
+  color: var(--green);
+  font-family: var(--mono);
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.btn-buy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 18px;
+  background: var(--green);
+  color: #000;
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-decoration: none;
+  border-radius: 2px;
+  transition: all 0.2s;
+  box-shadow: 0 0 40px rgba(109,191,71,0.3);
+}
+
+.btn-buy:hover {
+  background: #8fd860;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 48px rgba(109,191,71,0.5);
+}
+
+.pricing-guarantee {
+  margin-top: 20px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: rgba(200,203,184,0.3);
+  letter-spacing: 1px;
+}
+
+/* ── COMPARISON ── */
+.comparison {
+  overflow-x: auto;
+  margin-top: 48px;
+}
+
+.compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 500px;
+}
+
+.compare-table th {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: rgba(200,203,184,0.4);
+  text-transform: uppercase;
+  padding: 12px 16px;
+  text-align: left;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+
+.compare-table th:last-child {
+  color: var(--green);
+  background: rgba(109,191,71,0.08);
+}
+
+.compare-table td {
+  padding: 12px 16px;
+  font-size: 14px;
+  color: rgba(200,203,184,0.6);
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+
+.compare-table td:last-child {
+  background: rgba(109,191,71,0.05);
+  color: var(--green);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.compare-table tr:hover td {
+  background: rgba(255,255,255,0.02);
+}
+
+.compare-table tr:hover td:last-child {
+  background: rgba(109,191,71,0.1);
+}
+
+/* ── FAQ ── */
+.faq-list { margin-top: 40px; }
+
+.faq-item {
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  padding: 20px 0;
+}
+
+.faq-q {
+  font-family: var(--display);
+  font-size: clamp(14px, 2vw, 17px);
+  font-weight: 600;
+  letter-spacing: 1px;
+  color: var(--text-bright);
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.faq-q span {
+  font-family: var(--mono);
+  font-size: 14px;
+  color: var(--green);
+  flex-shrink: 0;
+}
+
+.faq-a {
+  font-size: clamp(14px, 1.8vw, 16px);
+  color: rgba(200,203,184,0.55);
+  margin-top: 12px;
+  line-height: 1.75;
+  display: none;
+}
+
+.faq-item.open .faq-a { display: block; }
+.faq-item.open .faq-q span { transform: rotate(45deg); display: inline-block; }
+
+/* ── FOOTER ── */
+footer {
+  background: #000;
+  border-top: 1px solid var(--border);
+  padding: 40px 32px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.footer-logo {
+  font-family: var(--display);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 4px;
+  color: var(--green);
+  text-transform: uppercase;
+}
+
+.footer-text {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: rgba(200,203,184,0.2);
+  letter-spacing: 1px;
+}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulse {
+  0%,100% { opacity: 1; }
+  50%      { opacity: 0.4; }
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(30px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+
+.reveal.visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* ── RESPONSIVE ── */
+@media (max-width: 600px) {
+  nav { padding: 12px 16px; }
+  .offline-section { padding: 28px 20px; }
+  .pricing-card { padding: 32px 20px; }
+  footer { flex-direction: column; text-align: center; }
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">
+    <div class="hex">P7</div>
+    <div class="nav-title">Prometheus-7</div>
+  </div>
+  <a href="#buy" class="nav-cta">GET IT — $6.99</a>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-bg"></div>
+  <canvas id="heroCanvas"></canvas>
+  <div class="hero-content">
+    <div class="hero-tag">FIELD INTELLIGENCE SYSTEM · v4.2.1</div>
+    <div class="hero-title">PROMETHEUS</div>
+    <div class="hero-sub">— 7 —</div>
+    <p class="hero-desc">The wilderness survival guide built like field hardware. Not an app. An intelligence system.</p>
+    <div class="hero-cta-group">
+      <a href="#buy" class="btn-primary">⬡ GET ACCESS — $6.99</a>
+      <a href="#features" class="btn-secondary">↓ See what's inside</a>
+    </div>
+    <div class="price-tag">One-time payment · <strong>Works forever offline</strong> · No subscription · No account</div>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="stats">
+  <div class="stat">
+    <div class="stat-num">6</div>
+    <div class="stat-label">Terrain Modules</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num">6</div>
+    <div class="stat-label">Categories Each</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num">100%</div>
+    <div class="stat-label">Offline Capable</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num">AI</div>
+    <div class="stat-label">Field Advisor</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num">1×</div>
+    <div class="stat-label">Pay Once</div>
+  </div>
+</div>
+
+<!-- PROBLEM -->
+<section>
+  <div class="problem reveal">
+    <div class="section-label">THE PROBLEM</div>
+    <h2 class="section-title">Other survival apps<br><em>weren't built for this.</em></h2>
+    <p class="section-body">Most survival guides are PDF checklists or generic app-store filler. None of them look or feel like serious field tools. None of them work offline. None of them have an AI advisor embedded for when you need answers fast.</p>
+    <ul class="problem-list" style="margin-top:32px;">
+      <li>Require an internet connection when you need them most</li>
+      <li>Generic design that's hard to scan under pressure or low light</li>
+      <li>One-size-fits-all content that ignores your specific terrain</li>
+      <li>Monthly subscription for information that never changes</li>
+      <li>No plant medicine, farming, or long-term survival coverage</li>
+      <li>Nothing that feels like it was built for actual field use</li>
+    </ul>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<div class="features-full" id="features">
+  <div class="features-inner">
+    <div class="reveal">
+      <div class="section-label">WHAT'S INSIDE</div>
+      <h2 class="section-title">Built different.<br><em>By design.</em></h2>
+    </div>
+    <div class="features-grid">
+      <div class="feature-card reveal">
+        <div class="feature-icon">🖥️</div>
+        <div class="feature-title">Boot Sequence</div>
+        <div class="feature-desc">App initializes like actual military field hardware. Full terminal loading sequence before deployment. Because first impressions matter even in the field.</div>
+      </div>
+      <div class="feature-card reveal">
+        <div class="feature-icon">🌌</div>
+        <div class="feature-title">Living Terrain Environments</div>
+        <div class="feature-desc">Each terrain has its own animated particle environment — falling leaves, blowing sand, snowfall, tropical rain, ocean waves, mountain wind. The UI shifts with your terrain.</div>
+      </div>
+      <div class="feature-card reveal">
+        <div class="feature-icon">🤖</div>
+        <div class="feature-title">AI Field Advisor</div>
+        <div class="feature-desc">A live AI panel (Claude-powered) that answers any survival question in the context of your current terrain. Ask anything, get expert-level answers instantly.</div>
+      </div>
+      <div class="feature-card reveal">
+        <div class="feature-icon">⚖️</div>
+        <div class="feature-title">Survival Calculator</div>
+        <div class="feature-desc">Calculate daily calorie and water needs dynamically based on your body weight, activity level, temperature, and mission duration. Temperature extremes auto-adjust.</div>
+      </div>
+      <div class="feature-card reveal">
+        <div class="feature-icon">🆘</div>
+        <div class="feature-title">Emergency Protocol Mode</div>
+        <div class="feature-desc">One tap covers the full screen with the Rule of 3s emergency protocol in bold, high-contrast red. Designed to be readable under maximum stress.</div>
+      </div>
+      <div class="feature-card reveal">
+        <div class="feature-icon">🔍</div>
+        <div class="feature-title">Cross-Terrain Search</div>
+        <div class="feature-desc">Instantly searches all 6 terrains × 6 categories simultaneously. Find any plant, technique, or medicine in seconds regardless of which terrain you're browsing.</div>
+      </div>
+      <div class="feature-card reveal">
+        <div class="feature-icon">🌿</div>
+        <div class="feature-title">Plant Medicine Database</div>
+        <div class="feature-desc">Every terrain includes detailed edible and medicinal plant guides with identification features, toxic lookalike warnings, and specific preparation instructions.</div>
+      </div>
+      <div class="feature-card reveal">
+        <div class="feature-icon">🏹</div>
+        <div class="feature-title">Hunting & Trapping</div>
+        <div class="feature-desc">Terrain-specific traps, snares, and hunting techniques with step-by-step procedures. Figure-4 deadfall, spring snares, pit traps, fish weirs, and more.</div>
+      </div>
+      <div class="feature-card reveal">
+        <div class="feature-icon">🌱</div>
+        <div class="feature-title">Farming & Long-Term</div>
+        <div class="feature-desc">Every terrain includes farming protocols for sustained survival — site selection, soil prep, crop choices, and irrigation strategies adapted to your environment.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TERRAIN -->
+<section id="terrains">
+  <div class="reveal">
+    <div class="section-label">TERRAIN COVERAGE</div>
+    <h2 class="section-title">Six environments.<br><em>Total coverage.</em></h2>
+    <p class="section-body">Each terrain module includes plants & medicine, hunting, fishing, farming, water & fire, and shelter — all tailored specifically to that environment.</p>
+  </div>
+  <div class="terrain-grid">
+    <div class="terrain-card reveal" style="background:linear-gradient(135deg,#0f2008,#2d5a1b);">
+      <div class="terrain-card-icon">🌲</div>
+      <div class="terrain-card-bg">
+        <div>
+          <span class="terrain-card-name">Forest</span>
+          <span class="terrain-card-tag">TEMPERATE WOODLAND</span>
+        </div>
+      </div>
+    </div>
+    <div class="terrain-card reveal" style="background:linear-gradient(135deg,#3d1f05,#7a3d0a);">
+      <div class="terrain-card-icon">🏜️</div>
+      <div class="terrain-card-bg">
+        <div>
+          <span class="terrain-card-name">Desert</span>
+          <span class="terrain-card-tag">ARID ZONE</span>
+        </div>
+      </div>
+    </div>
+    <div class="terrain-card reveal" style="background:linear-gradient(135deg,#071a2a,#0d3352);">
+      <div class="terrain-card-icon">❄️</div>
+      <div class="terrain-card-bg">
+        <div>
+          <span class="terrain-card-name">Arctic</span>
+          <span class="terrain-card-tag">POLAR EXTREME</span>
+        </div>
+      </div>
+    </div>
+    <div class="terrain-card reveal" style="background:linear-gradient(135deg,#051820,#0a3040);">
+      <div class="terrain-card-icon">🌊</div>
+      <div class="terrain-card-bg">
+        <div>
+          <span class="terrain-card-name">Coastal</span>
+          <span class="terrain-card-tag">LITTORAL ZONE</span>
+        </div>
+      </div>
+    </div>
+    <div class="terrain-card reveal" style="background:linear-gradient(135deg,#061f09,#0d3d12);">
+      <div class="terrain-card-icon">🌴</div>
+      <div class="terrain-card-bg">
+        <div>
+          <span class="terrain-card-name">Jungle</span>
+          <span class="terrain-card-tag">TROPICAL FOREST</span>
+        </div>
+      </div>
+    </div>
+    <div class="terrain-card reveal" style="background:linear-gradient(135deg,#141420,#2a2a40);">
+      <div class="terrain-card-icon">⛰️</div>
+      <div class="terrain-card-bg">
+        <div>
+          <span class="terrain-card-name">Mountain</span>
+          <span class="terrain-card-tag">HIGH ALTITUDE</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OFFLINE -->
+  <div class="offline-section reveal">
+    <div class="offline-icon">📡</div>
+    <div>
+      <div class="offline-title">Built for when<br>there's no signal.</div>
+      <p style="font-size:15px;color:rgba(200,203,184,0.55);margin-bottom:8px;">Every byte of survival data is embedded directly in the file. No server. No cloud. No subscription. If you have the file, you have everything.</p>
+      <ul class="offline-checks">
+        <li>No internet required for field guide</li>
+        <li>No account or login</li>
+        <li>Works in airplane mode</li>
+        <li>No data sent anywhere</li>
+        <li>Opens in any browser</li>
+        <li>Save to phone home screen</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- COMPARISON -->
+<section>
+  <div class="reveal">
+    <div class="section-label">HOW IT COMPARES</div>
+    <h2 class="section-title">The honest<br><em>comparison.</em></h2>
+  </div>
+  <div class="comparison reveal">
+    <table class="compare-table">
+      <thead>
+        <tr>
+          <th>Feature</th>
+          <th>Generic Survival Apps</th>
+          <th>PROMETHEUS-7</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Works fully offline</td><td>❌ Requires connection</td><td>✓ FULLY EMBEDDED</td></tr>
+        <tr><td>Terrain-specific content</td><td>❌ Generic advice</td><td>✓ 6 TERRAIN MODULES</td></tr>
+        <tr><td>Plant medicine database</td><td>⚠ Basic or none</td><td>✓ WITH TOXIC WARNINGS</td></tr>
+        <tr><td>Farming protocols</td><td>❌ Not included</td><td>✓ ALL 6 TERRAINS</td></tr>
+        <tr><td>AI advisor embedded</td><td>❌ Not available</td><td>✓ CLAUDE-POWERED</td></tr>
+        <tr><td>Survival calculator</td><td>❌ Not available</td><td>✓ CALORIE + WATER</td></tr>
+        <tr><td>Emergency protocol mode</td><td>⚠ Maybe a checklist</td><td>✓ ONE-TAP FULLSCREEN</td></tr>
+        <tr><td>Cost model</td><td>$2–8/month subscription</td><td>✓ ONE-TIME $6.99</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- PRICING -->
+<div class="pricing-section" id="buy">
+  <div class="pricing-inner">
+    <div class="reveal">
+      <div class="section-label">PRICING</div>
+      <h2 class="section-title" style="color:var(--text-bright);">One price.<br><em>Forever yours.</em></h2>
+      <p style="color:rgba(200,203,184,0.5);font-size:16px;margin-top:12px;">No subscription. No monthly fee. No upsell. Pay once, own it forever.</p>
+    </div>
+    <div class="pricing-card reveal">
+      <div class="pricing-best">BEST VALUE · LIFETIME ACCESS</div>
+      <div class="pricing-name">PROMETHEUS-7 · Full System</div>
+      <div class="pricing-price"><sup>$</sup>6.99</div>
+      <div class="pricing-once">ONE-TIME PAYMENT · INSTANT DOWNLOAD</div>
+      <ul class="pricing-includes">
+        <li>Complete PROMETHEUS-7 field intelligence system</li>
+        <li>All 6 terrain modules (Forest, Desert, Arctic, Coastal, Jungle, Mountain)</li>
+        <li>Plants & medicine database with toxic lookalike warnings</li>
+        <li>Hunting, trapping, fishing, and farming protocols</li>
+        <li>AI field advisor (Claude-powered, works when online)</li>
+        <li>Survival resource calculator</li>
+        <li>Emergency SOS protocol mode</li>
+        <li>Cross-terrain search across all categories</li>
+        <li>Animated terrain environments + boot sequence</li>
+        <li>Single HTML file — opens in any browser, no install</li>
+        <li>100% offline capable for all field guide content</li>
+        <li>Free updates to the file forever</li>
+      </ul>
+      <a href="https://gumroad.com" class="btn-buy">⬡ GET PROMETHEUS-7 — $6.99</a>
+      <div class="pricing-guarantee">⚠ Educational use · Verify plant ID with local expert · Not a substitute for professional survival training</div>
+    </div>
+  </div>
+</div>
+
+<!-- FAQ -->
+<section>
+  <div class="reveal">
+    <div class="section-label">QUESTIONS</div>
+    <h2 class="section-title">Answered.<br><em>Directly.</em></h2>
+  </div>
+  <div class="faq-list reveal">
+    <div class="faq-item">
+      <div class="faq-q" onclick="toggleFaq(this)">How does it actually work offline? <span>+</span></div>
+      <div class="faq-a">All survival data is embedded directly in the HTML file — no external servers, no API calls, no CDN for the content. The moment you download the file, you have everything. The AI advisor feature requires internet (it talks to Claude), but all field guide data, calculators, emergency protocols, and search work completely offline.</div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q" onclick="toggleFaq(this)">What do I actually receive when I buy? <span>+</span></div>
+      <div class="faq-a">A single HTML file (~70KB). Double-click it, it opens in Chrome, Firefox, Safari, or Edge. No install. No account. On mobile, open it in your browser and use "Add to Home Screen" for app-like access. That's it.</div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q" onclick="toggleFaq(this)">Is the survival information actually reliable? <span>+</span></div>
+      <div class="faq-a">The information is based on established wilderness survival principles and plant identification guides. All toxic plant warnings are included and emphasize caution. That said, this is an educational reference tool — it does not replace formal survival training, and you should always verify plant identification with a local expert before consumption in a real scenario.</div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q" onclick="toggleFaq(this)">Does the AI advisor cost extra to use? <span>+</span></div>
+      <div class="faq-a">The AI advisor uses Claude (by Anthropic) and is included in the one-time purchase with no additional cost. You need an internet connection to use it. All other features work offline at no ongoing cost.</div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q" onclick="toggleFaq(this)">Can I use this on my phone? <span>+</span></div>
+      <div class="faq-a">Yes. Open the HTML file in your phone's browser. On iPhone: tap Share → Add to Home Screen. On Android: tap the menu → Add to Home Screen. It'll appear and behave like a native app icon, and works offline after the first load.</div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q" onclick="toggleFaq(this)">What if I lose the file? <span>+</span></div>
+      <div class="faq-a">Gumroad keeps your purchase history permanently. You can re-download the file any time by logging into your Gumroad account. You'll also receive any updates to the file for free through the same link.</div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">Prometheus-7</div>
+  <div class="footer-text">◉ EDUCATIONAL USE ONLY · VERIFY WITH LOCAL EXPERT · NOT A SUBSTITUTE FOR PROFESSIONAL TRAINING</div>
+</footer>
+
+<script>
+// Hero canvas particles
+(function(){
+  const canvas = document.getElementById('heroCanvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, particles = [];
+
+  function resize(){
+    W = canvas.width = canvas.offsetWidth;
+    H = canvas.height = canvas.offsetHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  for(let i = 0; i < 60; i++){
+    particles.push({
+      x: Math.random() * 2000, y: Math.random() * 1200,
+      vx: (Math.random() - 0.5) * 0.3,
+      vy: 0.4 + Math.random() * 0.5,
+      life: Math.random() * Math.PI * 2,
+      sz: 1 + Math.random() * 3,
+      ang: Math.random() * Math.PI * 2,
+      spin: (Math.random() - 0.5) * 0.03
+    });
+  }
+
+  function draw(){
+    ctx.clearRect(0, 0, W, H);
+    particles.forEach(p => {
+      p.x += p.vx; p.y += p.vy; p.life += 0.003; p.ang += p.spin;
+      if(p.y > H + 10){ p.y = -10; p.x = Math.random() * W; }
+      const a = 0.08 + Math.sin(p.life) * 0.06;
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.fillStyle = '#6dbf47';
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.ang);
+      ctx.fillRect(-p.sz/2, -p.sz/4, p.sz, p.sz/2);
+      ctx.restore();
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// Scroll reveal
+const reveals = document.querySelectorAll('.reveal');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach((e, i) => {
+    if(e.isIntersecting){
+      setTimeout(() => e.target.classList.add('visible'), i * 60);
+      observer.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.1 });
+reveals.forEach(el => observer.observe(el));
+
+// FAQ toggle
+function toggleFaq(el){
+  el.parentElement.classList.toggle('open');
+}
+</script>
+</body>
+</html>
